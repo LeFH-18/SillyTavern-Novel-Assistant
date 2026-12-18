@@ -1,3 +1,6 @@
+[![Release](https://img.shields.io/github/v/release/LeFH-18/SillyTavern-Novel-Assistant?style=for-the-badge&color=brightgreen)](https://github.com/LeFH-18/SillyTavern-Novel-Assistant/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/LeFH-18/SillyTavern-Novel-Assistant/total?style=for-the-badge&color=blue)](https://github.com/LeFH-18/SillyTavern-Novel-Assistant/releases)
+[![Stars](https://img.shields.io/github/stars/LeFH-18/SillyTavern-Novel-Assistant?style=for-the-badge&color=yellow)](https://github.com/LeFH-18/SillyTavern-Novel-Assistant/stargazers)
 # SillyTavern Novel Assistant
 
 **面向长篇小说创作的 SillyTavern 第三方扩展套件**
@@ -10,10 +13,7 @@
 
 > [!IMPORTANT]
 > 写作功能需要 [SillyTavern](https://github.com/SillyTavern/SillyTavern)。本仓库包含多个扩展，每个扩展各有一份 `manifest.json`。请按下方步骤手动安装，直接把整个仓库地址填入酒馆扩展安装器会找不到根目录清单。
->
-[![Release](https://img.shields.io/github/v/release/LeFH-18/SillyTavern-Novel-Assistant?style=for-the-badge&color=brightgreen)](https://github.com/LeFH-18/SillyTavern-Novel-Assistant/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/LeFH-18/SillyTavern-Novel-Assistant/total?style=for-the-badge&color=blue)](https://github.com/LeFH-18/SillyTavern-Novel-Assistant/releases)
-[![Stars](https://img.shields.io/github/stars/LeFH-18/SillyTavern-Novel-Assistant?style=for-the-badge&color=yellow)](https://github.com/LeFH-18/SillyTavern-Novel-Assistant/stargazers)
+
 
 ## 快速安装
 
