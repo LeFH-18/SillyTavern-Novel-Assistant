@@ -1,3 +1,4 @@
+import {orderSlider} from './timeline.js';
 import {readBundle} from './bundle.js';
 import { getContext, renderExtensionTemplateAsync } from '../../../extensions.js';
 import { extension_prompt_types } from '../../../../script.js';
@@ -264,6 +265,14 @@ function renderYearChecklist(events, year, selected = [], expanding = el('expand
         const people = event.people?.length ? event.people.join('、')+' · ' : '';
         label.append(input,document.createTextNode(people+event.text));
         list.append(label);
+        orderSlider(label,events,event,next=>{
+            const selected=Array.from(list.querySelectorAll('input:checked'),box=>box.value);
+            timelineView.events=next;
+            el('yearbook').value=formatTimeline(next);
+            renderTimelineSources(next,'savedEventOriginals','savedOriginalText');
+            renderYearChecklist(next,year,selected,menu.value);
+            el('timelineHint').textContent='顺序已调整，请保存年表和本场进度。';
+        });
     }
 }
 
@@ -298,7 +307,7 @@ async function refreshTimeline(ctx,book,loaded) {
     if (activeBook(current)!==book || current.getCurrentChatId()!==id) return;
     globalThis.novelTimelineUI?.sync();
     const events = index?.events ?? (index ? timelineFrom(index.chunks).events : []);
-    timelineView = index ? {book,id,events,sources:new Map(events.filter(e=>e.original).map(e=>[eventId(e),e.original]))} : null;
+    timelineView = index ? {book,id,events,savedEvents:events,sources:new Map(events.filter(e=>e.original).map(e=>[eventId(e),e.original]))} : null;
     const scene = sceneFor(current,book);
     el('yearbook').value = formatTimeline(events);
     el('undated').hidden = !index?.undated?.length;
@@ -324,7 +333,7 @@ async function saveScene() {
     const cast = value('sceneCast'), place = value('scenePlace');
     const events = editorEvents();
     const expanding = el('expanding').value;
-    const removed = timelineView.events.filter(e=>e.original && !events.some(n=>eventId(n)===eventId(e)));
+    const removed = (timelineView.savedEvents??timelineView.events).filter(e=>e.original && !events.some(n=>eventId(n)===eventId(e)));
     if (removed.length && !globalThis.confirm('有 '+removed.length+' 条原文因删除或改写年表而失去关联。继续保存将移除这些原文。确定继续？')) return;
     const selected = new Set([...el('sceneCompleted').querySelectorAll('input:checked')].map(input=>input.value));
     const completed = events.filter(event=>event.year===year && selected.has(eventId(event))).map(eventId);

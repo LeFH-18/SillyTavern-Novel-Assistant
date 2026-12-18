@@ -6,5 +6,5 @@
     "js": "index.js",
     "generate_interceptor": "textToLoreRagInterceptor",
     "author": "Novel Tools",
-    "version": "3.0.0"
+    "version": "3.1.0"
 }

@@ -7,5 +7,5 @@
     "generate_interceptor": "polishRewriteSceneInterceptor",
     "css": "style.css",
     "author": "dsh",
-    "version": "2.5.0"
+    "version": "2.7.0"
 }

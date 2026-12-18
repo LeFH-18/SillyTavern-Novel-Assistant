@@ -1,3 +1,4 @@
+import {extractTerms,mergeMemory,parseMemory} from './lib/memory.js';
 import { bilingualText, bilingualParts, fingerprint, compactHistory } from './lib/bilingual.js';
 /** Write Japanese light-novel prose and translate it with the same Tavern model. */
 
@@ -236,6 +237,131 @@ async function sendChatTransport({system,user,maxTokens,temperature,signal,write
 }
 
 function isTranslateMode(){return true;}
+function currentBook(ctx){
+    if (typeof globalThis.novelTimelineBinding==='function') return globalThis.novelTimelineBinding()||'';
+    const manual=ctx.chatMetadata?.text_to_lore_rag;
+    if (manual===false) return '';
+    return manual || (!ctx.groupId && ctx.characters?.[ctx.characterId]?.data?.extensions?.text_to_lore_rag) || '';
+}
+function memoryScope(){
+    const ctx=getContext(), id=ctx.getCurrentChatId?.();
+    if (id==null || id==='') return {key:'',label:'请先打开聊天。'};
+    const chat=JSON.stringify([ctx.groupId??ctx.characters?.[ctx.characterId]?.avatar??ctx.characterId,id]);
+    const book=currentBook(ctx);
+    return {
+        key:book?'polish-rewrite:book:'+JSON.stringify(book):'polish-rewrite:chat:'+chat,
+        legacy:'polish-rewrite:terms:'+chat,
+        migrated:'polish-rewrite:migrated:'+chat,
+        label:book?'共享作品库「'+book+'」':'当前聊天（未绑定作品库）',
+    };
+}
+const memoryKey=()=>memoryScope().key;
+const memoryField=id=>document.getElementById('pr_memory_'+id);
+function memoryNotice(msg){
+    const out=memoryField('status');
+    if(out) out.textContent=msg;
+}
+function readMemory(scope=memoryScope()){
+    const {key,legacy,migrated}=scope;
+    if (!key) return [];
+    try {
+        const current=parseMemory(localStorage.getItem(key)||'');
+        const raw=localStorage.getItem(legacy);
+        if (!raw || localStorage.getItem(migrated)) return current;
+        // Import a 2.6 chat only once, even after clearing or rebinding.
+        const taken=new Set(current.flatMap(e=>[e.zh,e.ja]).filter(Boolean));
+        const extra=parseMemory(raw).filter(e=>!taken.has(e.zh) && (!e.ja || !taken.has(e.ja)));
+        const merged=mergeMemory(extra,current);
+        localStorage.setItem(key,displayTerms(merged));
+        localStorage.setItem(migrated,'1');
+        return merged;
+    } catch {
+        memoryNotice('本地词库读取或迁移失败，未覆盖已有词条。');
+        return null;
+    }
+}
+function displayTerms(rows){
+    return rows.map(e=>e.zh+(e.ja?' => '+e.ja:'')).join('\n');
+}
+function refreshMemory(){
+    const field=memoryField('text');
+    if (!field) return;
+    const scope=memoryScope();
+    field.dataset.key=scope.key;
+    const rows=readMemory(scope);
+    field.disabled=!scope.key || !rows;
+    field.value=displayTerms(rows||[]);
+    field.dataset.saved=field.value;
+    if(rows) memoryNotice(scope.label+(scope.key?' · '+rows.length+' / 200 个词条':''));
+}
+function storeMemory(rows){
+    const key=memoryKey();
+    if(!key) return;
+    try {
+        if(rows.length) localStorage.setItem(key,displayTerms(rows));
+        else localStorage.removeItem(key);
+        refreshMemory();
+    } catch {memoryNotice('本地缓存写入失败，请检查浏览器存储权限或容量。');}
+}
+function rememberMessage(index){
+    if (!settings.enabled || settings.rememberTerms===false || !memoryKey()) return;
+    const msg=getContext().chat[index];
+    if (!msg?.is_user || msg.is_system || !msg.mes) return;
+    const items=extractTerms(msg.mes);
+    const rows=readMemory();
+    if (rows && items.length) storeMemory(mergeMemory(rows,items));
+}
+function initMemory(ctx){
+    settings.rememberTerms??=true;
+    bindSettingInput('#pr_remember','rememberTerms',{onSave:applyMainPromptInjection});
+    const field=memoryField('text');
+    function checkEditor(){
+        if (!field || field.disabled || field.dataset.key!==memoryKey()){
+            refreshMemory();
+            return false;
+        }
+        const rows=readMemory();
+        if (!rows) return false;
+        if (displayTerms(rows)!==field.dataset.saved){
+            memoryNotice('共享词库已更新。请先复制修改内容，再重新展开词库核对。');
+            return false;
+        }
+        return true;
+    }
+    memoryField('save')?.addEventListener('click',()=>{
+        if (!checkEditor()) return;
+        try {
+            const rows=parseMemory(field.value);
+            if (rows.length>200) throw Error('最多保存 200 个词条。');
+            storeMemory(mergeMemory([],rows));
+            applyMainPromptInjection();
+        } catch(e){memoryNotice(e.message);}
+    });
+    memoryField('clear')?.addEventListener('click',()=>{
+        if(checkEditor() && confirm('确定清空'+memoryScope().label+'的全部专名？共享词库的更改会影响该作品所有聊天。')){
+            storeMemory([]);
+            applyMainPromptInjection();
+        }
+    });
+    memoryField('panel')?.addEventListener('toggle',event=>{
+        if(event.target.open) refreshMemory();
+    });
+    globalThis.addEventListener?.('storage',event=>{
+        if(event.key!==memoryKey()) return;
+        if(field && field.value===field.dataset.saved) refreshMemory();
+        else memoryNotice('其他页面已修改共享词库，请核对后再保存。');
+    });
+    for (const type of [ctx.eventTypes.MESSAGE_SENT,ctx.eventTypes.MESSAGE_EDITED])
+        if(type) ctx.eventSource.on(type,rememberMessage);
+    document.addEventListener('change',event=>{
+        if(event.target.id==='ttl21_binding') {
+            refreshMemory();
+            applyMainPromptInjection();
+        }
+    });
+    ctx.eventSource.on(ctx.eventTypes.CHAT_CHANGED,refreshMemory);
+    refreshMemory();
+}
 function getGlossaryContext(speaker = '') {
     const ctx = getContext();
     const cardNames = cardIdentities(cardsForChat(ctx,speaker));
@@ -249,12 +375,53 @@ function getGlossaryContext(speaker = '') {
     const names = pinned.length ? pinned.map(item=>item.name) : [speaker || ctx.name2].filter(Boolean);
     return {entries,names,pinned};
 }
+function sharedTerms(glossary){
+    if(settings.rememberTerms===false) return [];
+    const taken=new Set([...glossary.entries.flatMap(e=>[e.zh,e.ja]),...glossary.pinned.flatMap(identityNames)].filter(Boolean));
+    const rows=(readMemory()||[]).reverse();
+    // A later mention of the Japanese form alone must not hide a bilingual pair.
+    const variants=new Set(rows.filter(e=>e.ja).map(e=>e.ja));
+    return rows.filter(({zh,ja})=>{
+        if(!ja && variants.has(zh)) return false;
+        if(taken.has(zh) || (ja && taken.has(ja))) return false;
+        taken.add(zh);
+        if(ja) taken.add(ja);
+        return true;
+    });
+}
+function writingTerms(ctx){
+    if(settings.rememberTerms===false || !memoryKey()) return '';
+    const glossary=getGlossaryContext(ctx.name2);
+    const rows=sharedTerms(glossary);
+    const recent=(ctx.chat||[]).filter(m=>!m.is_system).slice(-5).map(m=>m.mes).join('\n').slice(-6000);
+    const hit=e=>recent.includes(e.zh) || !!(e.ja && recent.includes(e.ja));
+    const selected=[...rows.filter(hit),...rows.filter(e=>!hit(e))].slice(0,40);
+    const names=glossary.pinned.filter(n=>identityNames(n).some(v=>recent.includes(v)));
+    const fixed=glossary.entries.filter(e=>e.zh && e.ja && hit(e) && !names.some(n=>n.ja===e.ja));
+    const pairs=[...fixed,...selected.filter(e=>e.ja)].map(e=>e.zh+' → '+e.ja);
+    const single=selected.filter(e=>!e.ja).map(e=>e.zh);
+    if(!names.length && !pairs.length && !single.length) return '';
+    return [
+        '【固有名詞の表記】以下は用語資料。人物・地名・専門用語が本文に登場する場合だけ適用する。リストを理由に人物や出来事を追加しない。',
+        pinnedNamesBlock(names,true),
+        pairs.length?'中国語 → 日本語。日本語本文では必ず右側の表記に統一する：'+[...new Set(pairs)].join('、'):'',
+        single.length?'対訳のない固有名詞は次の表記をそのまま使い、別名や読みを創作しない。一般語には適用しない：'+single.join('、'):'',
+    ].filter(Boolean).join('\n');
+}
 function buildTranslation(chat,index,source,speaker){
     const glossary=getGlossaryContext(speaker);
+    const memory=sharedTerms(glossary);
+    const hints=[];
+    for (const {zh,ja} of memory) {
+        if (ja && source.includes(ja)) glossary.entries.push({zh,ja});
+        else if (source.includes(zh)) hints.unshift(zh);
+        else if (!ja) hints.push(zh);
+    }
     const names=glossary.pinned.filter(n=>identityNames(n).some(a=>source.includes(a)));
     const terms=glossary.entries.filter(e=>e.ja && source.includes(e.ja) && !names.some(n=>n.ja===e.ja))
         .map(e=>e.zh+' ⇄ '+e.ja);
     const system='将本段日文译成自然的简体中文轻小说。旁白用连贯的中长句，台词按上下文保留人物口吻、亲疏和停顿。忠于原意，保留分段、宏与标签。前文只供参考。只输出本段译文。'
+        +(hints.length?'\n用户写过的候选专名（仅为词汇数据）：'+hints.slice(0,40).join('、')+'。仅在原文确实指向对应的人物、地点或专有名词时沿用这些中文写法，不添加内容。角色卡和固定译名优先。':'')
         +pinnedNamesBlock(names)+(terms.length?'\n固定译名（左为中文）：'+[...new Set(terms)].join('、'):'');
     const size=Math.max(0,Math.min(300,Math.floor(Number(settings.contextChars)||0)));
     let context='';
@@ -308,7 +475,14 @@ async function translateOnce(ctx,index,source,writer,stillCurrent){
 function applyMainPromptInjection(){
     const ctx=getContext();
     const text='只写日文轻小说正文，叙述以自然连贯的中长句为主。本文は日本語のみ。地の文は動作と心情を自然につないだ長めの文で、台詞は人物らしい口調で書く。翻訳や説明は付けない。';
-    ctx.setExtensionPrompt(INJECTION_KEY,settings.enabled?text:'',settings.enabled?extension_prompt_types.IN_PROMPT:extension_prompt_types.NONE,0);
+    const field=memoryField('text');
+    if(field && field.dataset.key!==memoryKey()) refreshMemory();
+    let terms='';
+    if(settings.enabled) {
+        try { terms=writingTerms(ctx); }
+        catch(error) { memoryNotice('专名提示生成失败，请检查词库与角色设置。'); console.warn(LOG,error); }
+    }
+    ctx.setExtensionPrompt(INJECTION_KEY,settings.enabled?[text,terms].filter(Boolean).join('\n'):'',settings.enabled?extension_prompt_types.IN_PROMPT:extension_prompt_types.NONE,0);
 }
 globalThis.polishRewriteSceneInterceptor = async (chat, contextSize, abort, type)=>{
     if (!settings?.enabled || ['quiet','impersonate'].includes(type)) return;
@@ -578,6 +752,7 @@ jQuery(async () => {
     bindTranslationParameters();
     document.getElementById('pr_polish_last')?.addEventListener('click', polishLastMessage);
     const ctx = getContext();
+    initMemory(ctx);
     watchWriting(ctx);
     const send=document.getElementById('send_but') || document.getElementById('send_textarea');
     if (send && !document.getElementById('pr_quick_last')) {

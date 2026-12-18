@@ -26,11 +26,18 @@ Back up existing installations. Copy the desired folders inside `extensions/` di
 
 | Folder | Version | Role |
 | --- | --- | --- |
-| [text-to-lore](extensions/text-to-lore/) | 3.0.0 | Split notes, create cards and lore, retrieve background locally or with embeddings |
-| [novel-timeline](extensions/novel-timeline/) | 1.0.0 | Open the calendar drawer, set a year, mark completed events and select source passages |
+| [text-to-lore](extensions/text-to-lore/) | 3.1.0 | Split notes, create cards and lore, retrieve background locally or with embeddings |
+| [novel-timeline](extensions/novel-timeline/) | 1.1.0 | Open the calendar drawer, set a year, mark completed events and select source passages |
 | [sillytavern-story-preset](extensions/sillytavern-story-preset/) | 0.24.0 | Adjust voice, perspective, length and optional memory updates |
-| [polish-rewrite](extensions/polish-rewrite/) | 2.5.0 | Append Chinese translations using the active model and preferred names |
+| [polish-rewrite](extensions/polish-rewrite/) | 2.7.0 | Append Chinese translations using the active model and preferred names |
 
 Standalone timelines use chat metadata. With a bound collection the calendar edits its shared events while progress remains chat-specific. Chronology filters cannot guarantee that other prompt sources omit future facts. Inspect the assembled prompt and review inferred labels. Pinned events and original passages consume additional context.
 
 Remote processing sends relevant text to configured providers. Keep credentials, caches and private manuscripts out of version control. See [credits and licensing](NOTICE.md) before redistribution.
+
+
+## Updating existing installations
+
+Upgrade the calendar and retrieval extensions together. Reorder same-year events using the slider, mark completed events consecutively from the start and expand only the next event. Bound chats share the order but track progress separately.
+
+Translation 2.7.0 adds a browser-local glossary shared by chats bound to the same collection. Unbound chats keep separate glossaries. Terms are extracted locally. Relevant names and translation pairs may be included in model requests.

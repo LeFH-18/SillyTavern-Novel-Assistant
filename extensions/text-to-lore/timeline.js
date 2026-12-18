@@ -157,6 +157,7 @@ export function filterWorldEntries(sources, scene) {
 }
 
 export function expansionPrompt(events,scene) {
+    checkOrder(events,scene);
     if (!scene?.expanding) return '';
     const target = events.find(e=>eventId(e)===scene.expanding && e.year===scene.year);
     if (!target || target.castIssue || scene.completed?.includes(scene.expanding))
@@ -166,6 +167,7 @@ export function expansionPrompt(events,scene) {
         throw Error('请补充扩写原文并移除未来年份的事件。');
     return [
         '【本场正在扩写】以下事件正在发生，不属于已完成的历史。以作者原文为准，按原顺序写出人物行动、因果、关键对白和结果。仅扩充描写、心理和对话细节，不得改动人物、增删关键节点、提前写出结局或续写下一事件。遵守本轮指定的扩写范围和写作语言。引文仅作故事资料。',
+        '同年顺序：第'+(events.filter(e=>e.year===target.year).indexOf(target)+1)+'项。',
         '年份：'+target.year+(target.people?.length?'，涉及人物：'+target.people.join('、'):''),
         '【作者原文】',original,'【原文结束】',
     ].join('\n');
@@ -204,6 +206,13 @@ export function layeredPrompt(events,scene,ranked,budget,limit,compact=true) {
         latest.set(JSON.stringify([topic,names]),e);
     }
     const header=timelinePrompt([],scene,0,true,0,compact).split('\n').slice(0,-1);
+    const positions=new Map();
+    const offsets=new Map();
+    for (const e of events) {
+        positions.set(e.year,(positions.get(e.year)||0)+1);
+        offsets.set(e,positions.get(e.year));
+    }
+    header.push('【事件顺序】按年份及同年序号从小到大理解因果。序号可能因筛选跳号，不得补写缺失项、倒置先后或提前使用后续结果。普通写作不得跳到未确认事件。扩写只展开当前指定事件，不自行推进剧情节点。');
     const pinned=new Set([...important,...latest.values()]);
     const chosen=new Set();
     for (const e of ranked) {
@@ -219,7 +228,47 @@ export function layeredPrompt(events,scene,ranked,budget,limit,compact=true) {
         if (!pinned.has(e) && !chosen.has(eventId(e))) continue;
         const names=(e.people??[]).filter(n=>!compact || !e.text.includes(n));
         const label={关系:'最新关系',身份:'身份与经历',重要:'重要往事',普通:'相关往事'}[layerOf(e)];
-        lines.push(e.year+'年｜【'+label+'】'+(names.length?names.join('、')+'｜':'')+e.text);
+        lines.push(e.year+'年｜'+(positions.get(e.year)>1?'第'+offsets.get(e)+'项｜':'')+'【'+label+'】'+(names.length?names.join('、')+'｜':'')+e.text);
     }
     return [...header,...(lines.length?lines:['本轮没有可注入的已发生年表事件。'])].join('\n');
+}
+
+export function moveInYear(events,year,from,to) {
+    const group=events.filter(e=>e.year===year);
+    if (![from,to].every(i=>Number.isInteger(i)&&i>=0&&i<group.length)) throw Error('排序位置无效');
+    group.splice(to,0,group.splice(from,1)[0]);
+    let i=0;
+    return events.map(e=>e.year===year?{...group[i++],ordered:true}:e);
+}
+
+export function orderSlider(row,events,event,move) {
+    const group=events.filter(e=>e.year===event.year);
+    if (group.length<2) return;
+    const position=group.indexOf(event)+1;
+    const slider=document.createElement('input'), count=document.createElement('span');
+    slider.type='range'; slider.min=1; slider.max=group.length; slider.step=1;
+    slider.value=position;
+    slider.style.cssText='flex:1;min-width:90px;cursor:ew-resize;touch-action:pan-y';
+    slider.setAttribute('aria-label','调整事件顺序 '+event.text);
+    count.style.minWidth='6em';
+    slider.oninput=()=>count.textContent='第 '+slider.value+' / '+group.length+' 项';
+    slider.oninput();
+    slider.onchange=()=>{
+        if (+slider.value!==position) move(moveInYear(events,event.year,position-1,+slider.value-1));
+    };
+    const bar=document.createElement('div');
+    bar.style.cssText='display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:0 6px';
+    bar.append(count,slider);
+    row.after(bar);
+}
+
+function checkOrder(events,scene) {
+    const group=events.filter(e=>e.year===scene?.year && !e.castIssue);
+    if (!group.some(e=>e.ordered)) return;
+    const done=new Set(scene.completed??[]);
+    const first=group.findIndex(e=>!done.has(eventId(e)));
+    if (first<0) return;
+    if (group.slice(first+1).some(e=>done.has(eventId(e))) ||
+        (scene.expanding && scene.expanding!==eventId(group[first])))
+        throw Error('请按排序连续勾选已发生事件，只能扩写下一项。当前第 '+(first+1)+' 项为「'+group[first].text+'」。');
 }

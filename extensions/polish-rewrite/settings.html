@@ -1,7 +1,7 @@
 <div id="polish_rewrite_settings" class="extension_settings">
  <div class="inline-drawer">
   <div class="inline-drawer-toggle inline-drawer-header">
-   <b>轻小说日译中 · 极简版 2.5.0</b>
+   <b>轻小说日译中 · 极简版 2.7.0</b>
    <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
   </div>
   <div class="inline-drawer-content">
@@ -32,6 +32,15 @@
    </details>
    <label for="pr_glossary">固定译名（每行一组，角色卡优先）</label>
    <textarea class="text_pole" id="pr_glossary" rows="3" placeholder="美咲 => ミサキ"></textarea>
+   <details id="pr_memory_panel">
+    <summary>作品专名词库</summary>
+    <label class="checkbox_label"><input id="pr_remember" type="checkbox">日文写作和中文翻译共用专名</label>
+    <small>启用自动翻译后，从已发送和编辑的用户消息中提取候选词。同一作品库的聊天共享本地词条，未绑定时仅当前聊天使用。写作和翻译时会将选中的词条发给模型。识别可能有误，可在下方修正。每行一个词，也可写「中文 => 日文」。</small>
+    <textarea class="text_pole" rows="7" id="pr_memory_text" aria-label="当前词库内容"></textarea>
+    <div role="status" id="pr_memory_status"></div>
+    <button type="button" class="menu_button" id="pr_memory_save">保存词库</button>
+    <button type="button" class="menu_button" id="pr_memory_clear">清空当前词库</button>
+   </details>
    <button type="button" class="menu_button" id="pr_polish_last">翻译最后一条回复</button>
    <p id="pr_status" role="status"></p>
    <details><summary>翻译请求与用量</summary><pre id="pr_usage" style="white-space:pre-wrap">尚无翻译请求</pre></details>

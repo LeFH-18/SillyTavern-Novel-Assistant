@@ -1,3 +1,4 @@
+import {orderSlider} from './timeline.js';
 import {getContext} from '../../../extensions.js';
 import {doNavbarIconClick,extension_prompt_types} from '/script.js';
 import {parseYear,parseTimeline,formatTimeline,eligibleTimeline,layeredPrompt,expansionPrompt,eventId,withOriginal,filterHistoricalMessages,filterWorldEntries} from './timeline.js';
@@ -52,6 +53,13 @@ function checklist(done, target) {
         box.type='checkbox';box.value=key;box.checked=done.includes(key);
         label.className='checkbox_label';label.append(box,document.createTextNode(title));
         el('Checks').append(label);
+        orderSlider(label,events,e,next=>{
+            const selected=checked(), key=el('Target').value;
+            draft=next;
+            el('Rows').value=formatTimeline(next);
+            checklist(selected,key);
+            notice('顺序已调整，请保存年表和本场进度。');
+        });
     }
     original();
 }
@@ -65,7 +73,7 @@ async function save(){
         const text=sources.get(eventId(e));
         return text!==undefined && text!==(e.original??'')?withOriginal(e,text):e;
     });
-    if(draft.some(e=>e.original && !events.some(n=>eventId(e)===eventId(n))) && !confirm('部分原文将失去关联，确认保存？')) return;
+    if((ctx.chatMetadata?.[slot]?.events??[]).some(e=>e.original && !events.some(n=>eventId(e)===eventId(n))) && !confirm('部分原文将失去关联，确认保存？')) return;
     const done=checked(), completed=events.filter(e=>e.year===year && done.includes(eventId(e))).map(eventId);
     const data={year,events,completed,expanding:el('Target').value,cast:el('Cast').value.trim(),place:el('Place').value.trim()};
     expansionPrompt(events,data);
@@ -111,7 +119,7 @@ jQuery(()=>{
           <label>出场人物<input id="ntCast" placeholder="可选，用顿号分隔" class="text_pole"></label>
           <label>地点<input id="ntPlace" class="text_pole"></label>
           <label>作品年表<textarea id="ntRows" class="text_pole" rows="9" placeholder="2024 | 人物：林舟 | 入学"></textarea></label>
-          <p>勾选本年已发生的事件。往年自动纳入，普通事件最多 6 条、约 1400 字。</p><div id="ntChecks"></div>
+          <p>勾选本年已发生的事件。往年自动纳入，普通事件最多 6 条、约 1400 字。拖动滑块调整本年顺序，松开后更新年表。排序后请从第一项连续勾选，扩写仅限下一项。请保存后再写作。</p><div id="ntChecks"></div>
           <label>正在扩写<select id="ntTarget" class="text_pole"></select></label>
           <label>扩写原文<textarea id="ntSource" class="text_pole" rows="5"></textarea></label>
           <button class="menu_button" id="ntSave">保存年表和本场进度</button>

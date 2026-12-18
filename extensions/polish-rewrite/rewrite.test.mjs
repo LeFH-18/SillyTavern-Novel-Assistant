@@ -1,3 +1,4 @@
+import * as memory from './lib/memory.js';
 import * as dual from './lib/bilingual.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -29,11 +30,12 @@ function fixture(replies) {
     const status = {classList:{toggle(){}}};
     const row = {classList:{add(){},toggle(){}},dataset:{}};
     const ctx = vm.createContext({
-        ...dual,...textUtils,...novelUtils,...names,
+        ...memory,...dual,...textUtils,...novelUtils,...names,
         extension_settings:{},extension_prompt_types:{IN_PROMPT:0,NONE:-1},saveSettingsDebounced(){},
         getContext:()=>active,tavern:{},tavernOpenAI:{createGenerationParameters:async (settings,model,type,messages)=>
             ({generate_data:{settings,model,type,messages}})},
         AbortController,setTimeout,clearTimeout,structuredClone,
+        localStorage:{data:new Map(),getItem(k){return this.data.get(k)},setItem(k,v){this.data.set(k,v)},removeItem(k){this.data.delete(k)}},
         console:{log(){},warn(){},error(){}},jQuery(){},
         document:{getElementById:id=>id==='pr_status'?status:null,querySelector:selector=>selector.includes('mesid')?row:null},
     });
@@ -240,4 +242,93 @@ test('parameter inputs restore invalid edits and reset saved values',()=>{
     assert.equal(run("input.validity.valid=false; input.value='5'; input.emit('input'); input.emit('blur'); input.value"),0);
     assert.equal(run("elements.pr_reset_params.emit('click'); settings.temperature"),0.3);
     assert.equal(run('settings.maxTokens'),4096);
+});
+
+test('local terms follow sent user messages and respect chat boundaries and overrides',()=>{
+    const {active,run}=fixture([]);
+    active.chatMetadata.text_to_lore_rag=false;
+    let id='one';
+    active.getCurrentChatId=()=>id;
+    active.chat.push({is_user:true,mes:'林舟和明璐在星落城见面，随后前往白鹭学院，使用星辰之剑。露娜 => ルナ。假名 => ミサキ。'});
+    const prompt=()=>run("buildTranslation([],0,'ルナとミサキが来た。','美咲').system");
+    run('rememberMessage(0);rememberMessage(1)');
+    for(const term of ['林舟','明璐','星落城','白鹭学院','星辰之剑','露娜 ⇄ ルナ']) assert.ok(prompt().includes(term),term);
+    assert.doesNotMatch(prompt(),/假名|静かに/);
+    id='two';assert.doesNotMatch(prompt(),/星落城/);
+    id='one';run("settings.termGlossary='露娜酱 => ルナ'");
+    assert.match(prompt(),/露娜酱 ⇄ ルナ/);
+    assert.doesNotMatch(prompt(),/露娜 ⇄ ルナ/);
+    run('settings.rememberTerms=false');assert.doesNotMatch(prompt(),/星落城/);
+    run('settings.rememberTerms=true;storeMemory([])');assert.equal(run('readMemory().length'),0);
+});
+test('editable vocabulary is bounded and keeps explicit aliases',()=>{
+    const rows=memory.mergeMemory([],Array.from({length:230},(_,i)=>({zh:'城市'+i,ja:''})));
+    assert.equal(rows.length,200);
+    assert.deepEqual(memory.mergeMemory(memory.parseMemory('月城 => ツキシロ'),[{zh:'月城',ja:''}]),[{zh:'月城',ja:'ツキシロ'}]);
+    assert.throws(()=>memory.parseMemory('<invalid>'));
+});
+test('parenthesized aliases exclude preceding particles',()=>{
+    assert.deepEqual(memory.extractTerms('请让林舟（リン）和明璐（メイ）前往东京。'),[
+        {zh:'林舟',ja:'リン'},{zh:'明璐',ja:'メイ'},{zh:'东京',ja:''}
+    ]);
+});
+
+test('same book shares names, places and terms across characters, groups and both languages',()=>{
+    const {run,active,calls}=fixture([]);
+    let id='one';
+    active.getCurrentChatId=()=>id;
+    active.chat.push({is_user:true,mes:'露娜 => ルナ。星落城 => 星降りの城。《苍蓝之焰》'});
+    run('rememberMessage(1)');
+    id='two';
+    active.characterId=1;
+    active.chat=[{is_user:true,mes:'ルナ'}];
+    run('rememberMessage(0);applyMainPromptInjection()');
+    const injected=calls.at(-1)[2];
+    assert.match(injected,/露娜 → ルナ/);
+    assert.match(injected,/星落城 → 星降りの城/);
+    assert.match(injected,/苍蓝之焰/);
+    const prompt=()=>run("buildTranslation([],0,'ルナが星降りの城で苍蓝之焰を放つ。','凯')");
+    assert.match(prompt().system,/露娜 ⇄ ルナ/);
+    assert.match(prompt().system,/星落城 ⇄ 星降りの城/);
+    assert.equal(names.restoreKnownNames('ルナ来到了星降りの城。',prompt().glossary.entries),'露娜来到了星落城。');
+    active.characterId=2;
+    assert.doesNotMatch(prompt().system,/星落城|露娜|苍蓝之焰/);
+    assert.doesNotMatch(run('writingTerms(getContext())'),/星落城/);
+    active.groupId='team';
+    active.chatMetadata.text_to_lore_rag='story';
+    assert.match(prompt().system,/星落城/);
+    run('settings.rememberTerms=false;applyMainPromptInjection()');
+    assert.doesNotMatch(calls.at(-1)[2],/星落城/);
+    assert.doesNotMatch(prompt().system,/星落城/);
+});
+test('legacy chat imports once and cannot overwrite a shared spelling or reappear on rebind',()=>{
+    const {run,active}=fixture([]);
+    let id='a';
+    active.getCurrentChatId=()=>id;
+    run("localStorage.setItem(memoryScope().legacy,'露娜 => ルナ');readMemory()");
+    id='b';
+    run("localStorage.setItem(memoryScope().legacy,'旧名 => ルナ\\n白鹭学院');readMemory()");
+    assert.equal(run('displayTerms(readMemory())'),'白鹭学院\n露娜 => ルナ');
+    active.chatMetadata.text_to_lore_rag='new';
+    assert.equal(run('readMemory().length'),0);
+    delete active.chatMetadata.text_to_lore_rag;
+    run('storeMemory([])');
+    id='a';
+    assert.equal(run('readMemory().length'),0);
+});
+test('live binding, fixed terms and older relevant vocabulary take priority',()=>{
+    const {run,active}=fixture([]);
+    active.getCurrentChatId=()=>'a';
+    active.chat=[{is_user:true,mes:'露娜在白鹭学院见到美咲'}];
+    run(`globalThis.novelTimelineBinding=()=>'new';
+        settings.termGlossary='露娜 => ルーナ';
+        storeMemory([{zh:'白鹭学院',ja:'白鷺学園'},{zh:'露娜',ja:'ルナ'},{zh:'美咲',ja:'別名'},
+        ...Array.from({length:60},(_,i)=>({zh:'地名'+i,ja:''}))]);`);
+    const terms=run('writingTerms(getContext())');
+    assert.match(terms,/白鹭学院 → 白鷺学園/);
+    assert.match(terms,/露娜 → ルーナ/);
+    assert.match(terms,/美咲 ⇄ ミサキ/);
+    assert.doesNotMatch(terms,/美咲 → 別名|ルナ/);
+    run("globalThis.novelTimelineBinding=()=>''");
+    assert.equal(run('readMemory().length'),0);
 });

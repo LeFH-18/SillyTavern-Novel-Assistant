@@ -23,12 +23,17 @@
 
 | 扩展 | 版本 | 用途 |
 | --- | --- | --- |
-| [text-to-lore](extensions/text-to-lore/) | 3.0.0 | 按空行切片，整理角色卡、世界书、年表与可检索背景，支持本地检索和远程 Embedding |
-| [novel-timeline](extensions/novel-timeline/) | 1.0.0 | 日历侧栏、当前年份、同年进度、分层记忆、按原文扩写 |
+| [text-to-lore](extensions/text-to-lore/) | 3.1.0 | 按空行切片，整理角色卡、世界书、年表与可检索背景，支持本地检索和远程 Embedding |
+| [novel-timeline](extensions/novel-timeline/) | 1.1.0 | 日历侧栏、当前年份、同年排序与连续进度、分层记忆、按原文扩写 |
 | [sillytavern-story-preset](extensions/sillytavern-story-preset/) | 0.24.0 | 控制文风、叙事人称、目标篇幅和动态记忆 |
-| [polish-rewrite](extensions/polish-rewrite/) | 2.5.0 | 日文写作后追加简体中文译文，支持固定译名和手动翻译 |
+| [polish-rewrite](extensions/polish-rewrite/) | 2.7.0 | 日文写作后追加简体中文译文，支持作品专名词库、固定译名和手动翻译 |
 
 只用年表时，数据按聊天保存。绑定作品库后，日历编辑库内共享事件，年份和勾选进度仍按聊天保存。两种模式的数据不会自动合并。
+
+## 本次更新
+
+- **年表 1.1.0 与向量库 3.1.0** 支持拖动滑块调整同年顺序。按顺序从第一项连续勾选，扩写时只能选择下一项。绑定同一作品的聊天共享顺序，各自保存进度。
+- **翻译 2.7.0** 默认启用作品专名词库。同一浏览器中绑定相同作品的单聊与群聊共享译名。可填入 `星落城 => 星降りの城`，写作使用右侧日文，翻译还原左侧中文。候选词在本地提取，无需额外的模型请求。
 
 ## 从一个场景开始
 
