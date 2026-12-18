@@ -1,0 +1,28 @@
+<div id="story_preset_settings" class="story-preset-settings scrollableInner">
+    <header class="story-preset-hero">
+        <div class="story-preset-hero-heading">
+            <p class="story-preset-eyebrow">当前聊天 · 叙事控制台</p>
+            <h2><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i> 小说预设</h2>
+            <p>在一处安排世界、角色、文风与记忆。</p>
+        </div>
+        <label class="checkbox_label story-preset-master-switch" for="story_preset_enabled">
+            <input id="story_preset_enabled" type="checkbox">
+            <span>启用预设</span>
+        </label>
+        <div id="story_preset_panel_status" class="story-preset-panel-status" role="status" aria-live="polite"></div>
+        <p class="story-preset-autosave"><i class="fa-solid fa-check" aria-hidden="true"></i> 更改会自动保存到当前聊天</p>
+    </header>
+
+    <div id="story_preset_editor"></div>
+
+    <footer class="story-preset-danger-zone">
+        <div>
+            <strong>重置当前聊天</strong>
+            <span>清空这段聊天的小说预设并恢复默认值。</span>
+        </div>
+        <button type="button" id="story_preset_reset" class="menu_button">
+            <i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i>
+            重置
+        </button>
+    </footer>
+</div>

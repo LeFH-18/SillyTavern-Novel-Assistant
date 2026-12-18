@@ -1,0 +1,10 @@
+{
+    "display_name": "小说设定整理与向量库",
+    "loading_order": 121,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "generate_interceptor": "textToLoreRagInterceptor",
+    "author": "Novel Tools",
+    "version": "3.0.0"
+}

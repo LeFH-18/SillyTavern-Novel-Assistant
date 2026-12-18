@@ -1,0 +1,169 @@
+<div class="extension_settings">
+    <div class="inline-drawer">
+        <div class="inline-drawer-toggle inline-drawer-header">
+            <b>小说设定整理与向量库</b>
+            <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+        </div>
+        <div class="inline-drawer-content" id="ttl21_panel">
+            <label for="ttl21_bundle">导入整套资料包（JSON）</label>
+            <input type="file" class="text_pole" id="ttl21_bundle" accept=".json">
+            <small>导入后直接核对下方预览并写入，无需再次识别。默认使用本地向量。重复写入会创建副本。</small>
+            <label for="ttl21_project">作品／资料库名称</label>
+            <input id="ttl21_project" class="text_pole" placeholder="雾港纪事">
+            <label for="ttl21_protagonist">优先显示的角色（可选，所有角色仍会识别）</label>
+            <input id="ttl21_protagonist" class="text_pole">
+            <label for="ttl21_file">导入 TXT、Markdown 或世界书 JSON</label>
+            <input id="ttl21_file" class="text_pole" type="file" accept=".txt,.md,.json">
+            <label for="ttl21_source">完整设定</label>
+            <textarea id="ttl21_source" class="text_pole" rows="9" placeholder="粘贴小说设定全文"></textarea>
+            <details>
+                <summary>设定整理参数</summary>
+                <p>留空的采样参数由接口或酒馆预设决定。重试 token 填 0 可关闭自动重试。</p>
+                <label for="ttl21_gen_tokens">首次输出 token 上限</label>
+                <input id="ttl21_gen_tokens" class="text_pole" type="number" min="1" max="131072" step="1" value="4096">
+                <label for="ttl21_gen_retryTokens">截断后重试 token 上限</label>
+                <input id="ttl21_gen_retryTokens" class="text_pole" type="number" min="0" max="131072" step="1" value="8192">
+                <label for="ttl21_gen_temperature">温度（0–2）</label>
+                <input id="ttl21_gen_temperature" class="text_pole" type="number" min="0" max="2" step="any">
+                <label for="ttl21_gen_top_p">Top P（0–1）</label>
+                <input id="ttl21_gen_top_p" class="text_pole" type="number" min="0" max="1" step="any">
+                <label for="ttl21_gen_top_k">Top K</label>
+                <input id="ttl21_gen_top_k" class="text_pole" type="number" min="0" max="10000" step="1">
+                <label for="ttl21_gen_frequency_penalty">频率惩罚（−2 至 2）</label>
+                <input id="ttl21_gen_frequency_penalty" class="text_pole" type="number" min="-2" max="2" step="any">
+                <label for="ttl21_gen_presence_penalty">存在惩罚（−2 至 2）</label>
+                <input id="ttl21_gen_presence_penalty" class="text_pole" type="number" min="-2" max="2" step="any">
+                <label for="ttl21_gen_seed">随机种子</label>
+                <input id="ttl21_gen_seed" class="text_pole" type="number" min="0" max="2147483647" step="1">
+                <label for="ttl21_gen_reasoning_effort">推理强度</label>
+                <select id="ttl21_gen_reasoning_effort" class="text_pole">
+                    <option value="">接口／预设默认</option>
+                    <option value="low">低</option>
+                    <option value="medium">中</option>
+                    <option value="high">高</option>
+                </select>
+                <button id="ttl21_genSave" type="button" class="menu_button">保存整理参数</button>
+                <p id="ttl21_genHint"></p>
+            </details>
+            <button id="ttl21_analyze" type="button" class="menu_button">自动识别并预览</button>
+            <button id="ttl21_resume" type="button" class="menu_button" hidden>继续上次切片缓存</button>
+            <button id="ttl21_poolPause" type="button" class="menu_button" hidden>暂停整理</button>
+            <p id="ttl21_poolStatus" role="status"></p>
+            <details>
+                <summary>写作 API 池</summary>
+                <p id="ttl21_poolHint"></p>
+                <ol id="ttl21_poolList"></ol>
+                <label for="ttl21_poolUrl">Chat Completions 地址或 /v1 基础地址</label>
+                <input id="ttl21_poolUrl" type="url" class="text_pole" placeholder="https://服务地址/v1/chat/completions">
+                <label for="ttl21_poolModel">模型名</label>
+                <input id="ttl21_poolModel" class="text_pole">
+                <label for="ttl21_poolKey">API 密钥（保存在当前浏览器）</label>
+                <input id="ttl21_poolKey" type="password" class="text_pole" autocomplete="off">
+                <button id="ttl21_poolAdd" type="button" class="menu_button">保存并添加到 API 池</button>
+            </details>
+            <p>按空行切片并缓存到当前浏览器。插件会等上一片输出并保存后再发送下一片。</p>
+            <div id="ttl21_preview" hidden>
+                <h4 id="ttl21_cardCount">角色卡预览</h4>
+                <div id="ttl21_cards"></div>
+                <button id="ttl21_addCard" type="button" class="menu_button">补加角色卡</button>
+                <label for="ttl21_eventDraft">事件年表（一行填写「年份 | 人物：姓名 | 事件」）</label>
+                <textarea id="ttl21_eventDraft" rows="6" class="text_pole" placeholder="2024 | 人物：A | A 入学&#10;2025 | 人物：B | B 转入学校"></textarea>
+                <p id="ttl21_inferenceNote" role="status"></p>
+                <details id="ttl21_eventOriginals" hidden>
+                    <summary>年表摘要与原文对照</summary>
+                    <pre id="ttl21_originalText" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+                </details>
+                <details id="ttl21_yearEvidence" hidden>
+                    <summary>跨段推算依据</summary>
+                    <pre id="ttl21_yearEvidenceText" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+                </details>
+                <details id="ttl21_pendingEvents" hidden>
+                    <summary>年份待确认</summary>
+                    <p>下列事件暂不进入写作。请在上方年表补上已核实的年份。</p>
+                    <pre id="ttl21_pendingEventText" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+                </details>
+                <label for="ttl21_rules">规则世界书 JSON（always 控制常驻，keys 控制关键词触发）</label>
+                <textarea id="ttl21_rules" rows="8" class="text_pole"></textarea>
+                <details id="ttl21_pendingRules" hidden>
+                    <summary id="ttl21_pendingRuleCount">待核对规则</summary>
+                    <p>这些提议的规则与原文不完全一致，原文仍在背景库预览中。确认后可将正确原文补进上方规则 JSON。</p>
+                    <pre id="ttl21_pendingRuleText" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+                </details>
+                <details>
+                    <summary id="ttl21_count">向量库背景预览</summary>
+                    <pre id="ttl21_background" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:20em;overflow:auto"></pre>
+                </details>
+                <p>语义模式建库时会将背景、年表摘要和场景规则发送到选定的 Embedding 接口。</p>
+                <button id="ttl21_publish" type="button" class="menu_button">写入角色卡、世界书和向量库</button>
+            </div>
+            <label for="ttl21_mode">背景索引方式</label>
+            <select id="ttl21_mode" class="text_pole"><option value="local">本地词项向量</option><option value="embedding">语义向量</option></select>
+            <div id="ttl21_remote" hidden>
+                <label for="ttl21_url">Embeddings 接口地址或 /v1 基础地址</label>
+                <input id="ttl21_url" class="text_pole" placeholder="https://服务地址/v1/embeddings">
+                <label for="ttl21_model">模型名</label>
+                <input id="ttl21_model" class="text_pole">
+                <label for="ttl21_key">密钥（保存在当前浏览器）</label>
+                <input id="ttl21_key" type="password" class="text_pole" autocomplete="off">
+                <button id="ttl21_auth" type="button" class="menu_button">保存语义向量配置</button>
+                <button id="ttl21_forget" type="button" class="menu_button">清除该接口的密钥</button>
+            </div>
+            <details>
+                <summary>写作检索用量</summary>
+                <label for="ttl21_budget">检索预算（所有聊天，下轮生效）</label>
+                <select id="ttl21_budget" class="text_pole">
+                    <option value="lean">省量 · 普通事件 650 字 / 3 条，背景 550 字 / 1 片</option>
+                    <option value="balanced" selected>均衡 · 普通事件 1400 字 / 6 条，背景 1000 字 / 2 片</option>
+                    <option value="full">完整 · 普通事件 3500 字 / 12 条，背景 2200 字 / 4 片</option>
+                </select>
+                <small>只限制普通事件及背景。重要往事、最新状态、时间约束与扩写原文另计。省量和均衡最多补充一条世界书候选。角色卡、原生世界书、历史、翻译和输出另计。</small>
+                <p id="ttl21_usage"></p>
+                <button id="ttl21_measure" type="button" class="menu_button">用酒馆分词器估算本轮年表与背景 Token</button>
+                <details><summary>查看本轮插件提供的年表与背景</summary>
+                    <pre id="ttl21_inspectPrompt" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+                </details>
+            </details>
+            <details>
+                <summary>当前场景年份与作品年表</summary>
+                <p id="ttl21_timelineHint"></p>
+                <label for="ttl21_yearbook">作品年表（一行填写「年份 | 人物：姓名 | 事件」）</label>
+                <textarea id="ttl21_yearbook" class="text_pole" rows="7"></textarea>
+                <details id="ttl21_undated" hidden><summary>导入时未定年的剧情备忘（不参与检索）</summary><pre id="ttl21_undatedText" style="white-space:pre-wrap"></pre></details>
+                <button id="ttl21_enrichYearbook" type="button" class="menu_button">自动补全年表人物和摘要</button>
+                <details id="ttl21_savedEventOriginals" hidden>
+                    <summary>年表摘要与原文对照</summary>
+                    <pre id="ttl21_savedOriginalText" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+                </details>
+                <label for="ttl21_sceneCast">本场出场人物（可选，用顿号分隔，留空自动识别）</label>
+                <input id="ttl21_sceneCast" class="text_pole" placeholder="林舟、明璐">
+                <label for="ttl21_scenePlace">本场地点（可选，留空自动识别）</label>
+                <input id="ttl21_scenePlace" class="text_pole" placeholder="图书馆">
+                <label for="ttl21_sceneYear">本聊天的当前场景年份</label>
+                <input id="ttl21_sceneYear" class="text_pole" type="number" step="1" placeholder="例如 2024">
+                <p>本年的事件默认尚未发生。请勾选在这场戏之前已经发生的事件。</p>
+                <label for="ttl21_expanding">本场扩写事件（本年未完成）</label>
+                <select class="text_pole" id="ttl21_expanding"></select>
+                <label for="ttl21_expansionText">作者原文（可补录，保存在作品库，独立于上方梗概）</label>
+                <textarea id="ttl21_expansionText" class="text_pole" rows="6" disabled></textarea>
+                <p id="ttl21_expansionHint"></p>
+                <p>原文不占检索预算，仍占模型上下文。保存后持续生效。写完切回普通写作，再在下方勾选已发生并保存。</p>
+                <div id="ttl21_sceneCompleted"></div>
+                <button id="ttl21_saveScene" type="button" class="menu_button">保存年表和本场进度</button>
+                <button id="ttl21_refreshSceneIndex" type="button" class="menu_button">更新年表和世界书检索</button>
+                <p>旧库升级或修改年表、世界书后，请先保存再点更新。语义模式会将年表摘要及非常驻规则发送给本库的 Embedding 接口。</p>
+                <p id="ttl21_routing"></p>
+            </details>
+            <details>
+                <summary>只建向量库、手动绑定与试查</summary>
+                <button id="ttl21_build" type="button" class="menu_button">只对完整设定建库</button>
+                <label for="ttl21_binding">本聊天背景库</label>
+                <select id="ttl21_binding" class="text_pole"></select>
+                <label for="ttl21_query">试查背景</label>
+                <input id="ttl21_query" class="text_pole">
+                <button id="ttl21_test" type="button" class="menu_button">试查</button>
+                <pre id="ttl21_hits" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+            </details>
+            <p id="ttl21_status" role="status"></p>
+        </div>
+    </div>
+</div>

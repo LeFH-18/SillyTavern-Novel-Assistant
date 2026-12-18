@@ -1,0 +1,8 @@
+{
+"display_name":"小说年表 · 分层注入",
+"loading_order":122,
+"requires":[], "optional":[],
+"js":"index.js","css":"style.css",
+"generate_interceptor":"novelTimelineInterceptor",
+"author":"Novel Tools","version":"1.0.0"
+}

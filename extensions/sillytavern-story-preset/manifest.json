@@ -1,0 +1,11 @@
+{
+    "display_name": "小说预设面板",
+    "loading_order": 110,
+    "requires": [],
+    "optional": [],
+    "generate_interceptor": "storyPresetIntercept",
+    "js": "index.js",
+    "css": "style.css",
+    "author": "ch998244353",
+    "version": "0.24.0"
+}

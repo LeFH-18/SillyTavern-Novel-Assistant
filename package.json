@@ -1,0 +1,10 @@
+{
+  "name": "sillytavern-novel-assistant",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "test": "node --test",
+    "demo": "node scripts/show.mjs"
+  }
+}

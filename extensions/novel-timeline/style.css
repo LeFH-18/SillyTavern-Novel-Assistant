@@ -1,0 +1,12 @@
+#ntBody{max-height:85vh;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+#ntBody>*{flex:none}
+#ntBody h2{margin:0}
+#ntBody header,#ntBody details{padding:10px;border:1px solid var(--SmartThemeBorderColor);border-radius:10px}
+#ntBody header{border-left:4px solid var(--SmartThemeQuoteColor)}
+#ntBody summary{cursor:pointer;font-weight:bold}
+#ntBody p,#ntBody small{font-size:.9em;line-height:1.55}
+#ntBody .text_pole{width:100%;margin:5px 0 10px}
+#ntBody pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto}
+#ntBody .menu_button{width:fit-content}
+#ntBody [hidden]{display:none!important}
+#ntBody output{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--SmartThemeQuoteColor)}
